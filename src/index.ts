@@ -7,7 +7,7 @@ import { esc, fmtDate, fmtDateTime, layout, faqBlock } from './render';
 import { orgLd, websiteLd, breadcrumbLd, faqLd, articleLd, collectionPageLd } from './seo';
 import { GUIDES, GUIDE_BY_SLUG, STATIC_PAGES } from './content';
 
-const app = new Hono<{ Bindings: Env }>({ strict: false });
+const app = new Hono<{ Bindings: Env }>();
 
 const PAGE_LASTMOD = '2026-12-16';
 const HTML_CACHE = 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600';
@@ -184,7 +184,7 @@ app.get('/archive/', async (c) => {
   return html(c, page);
 });
 
-app.get('/archive/:ym', async (c) => {
+app.get('/archive/:ym/', async (c) => {
   const env = c.env;
   const siteUrl = site(env);
   const ym = c.req.param('ym').replace(/\/+$/, '');
@@ -270,7 +270,7 @@ app.get('/guides/', async (c) => {
   return html(c, page);
 });
 
-app.get('/guides/:slug', async (c) => {
+app.get('/guides/:slug/', async (c) => {
   const env = c.env;
   const siteUrl = site(env);
   const slug = c.req.param('slug').replace(/\/+$/, '');
