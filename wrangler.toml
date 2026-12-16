@@ -1,0 +1,30 @@
+name = "meirijiedian"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+routes = [
+  { pattern = "meirijiedian.com", custom_domain = true },
+  { pattern = "www.meirijiedian.com", custom_domain = true }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meirijiedian"
+database_id = "b8b3a9d2-6dda-42f9-8f25-87054fa032b9"
+
+[[kv_namespaces]]
+binding = "SUB"
+id = "2b23601ed762425ea3c7d4b7356f3924"
+
+[triggers]
+crons = ["0 3 * * *"]
+
+[vars]
+SITE_URL = "https://meirijiedian.com"
+BRAND = "每日节点"
+SITE_NAME = "meirijiedian.com"
+SITE_TAGLINE = "每日更新免费节点订阅 · Clash / V2ray / 小火箭"
+SITE_DESC = "每日节点（meirijiedian.com）每天更新免费节点订阅，提供 Clash、Mihomo、V2ray、Shadowrocket 订阅链接与 txt / yaml 文件，并统计每日节点数量、协议分布与地区分布，纯公益分享。"
+CONTACT_EMAIL = "contact@meirijiedian.com"

@@ -1,0 +1,35 @@
+export interface Env {
+  DB: D1Database;
+  SUB: KVNamespace;
+  SITE_URL: string;
+  BRAND: string;
+  SITE_NAME: string;
+  SITE_TAGLINE: string;
+  SITE_DESC: string;
+  CONTACT_EMAIL: string;
+  ADMIN_TOKEN?: string;
+}
+
+export interface Snapshot {
+  day: string;
+  fetched_at: string;
+  node_count: number;
+  protocol_count: number;
+  region_count: number;
+  protocols: Record<string, number>;
+  regions: Record<string, number>;
+  sources: string[];
+}
+
+export interface Guide {
+  slug: string;
+  title: string;
+  description: string;
+  h1: string;
+  published: string;
+  modified: string;
+  readingMinutes: number;
+  tag: string;
+  html: string;
+  faq?: { q: string; a: string }[];
+}
