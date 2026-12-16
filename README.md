@@ -31,3 +31,9 @@ npm run deploy
 ## 数据源
 
 - 默认采集 `https://static.v2rayshare.net/{YYYY}/{MM}/{YYYYMMDD}.{txt,yaml}`（同业主老站公开订阅文件），如需更换在 `src/collect.ts` 的 `sourceUrls()` 中调整。
+
+## 定时任务
+
+- Cron `0 3 * * *`（UTC）= 每天 11:00（北京时间）：采集今天及前两天的订阅文件，随后自动审查当天数据并写入 D1 `audits` 表。
+- 审查项：当天快照是否生成、节点数量、协议/地区统计、统计一致性、TXT/YAML 订阅文件、环比波动预警、首页 TDK（标题/描述/关键词）是否随当天数据更新（`src/audit.ts`）。
+- 手动触发审查：`GET /api/admin/audit?token=<ADMIN_TOKEN>`；历史记录：`GET /api/admin/audit?token=<ADMIN_TOKEN>&history=1`。

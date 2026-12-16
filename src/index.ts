@@ -4,6 +4,7 @@ import {
   collectDays, getSnapshot, listSnapshots, getSubscription, shanghaiDay, sourceUrls,
 } from './collect';
 import { esc, fmtDate, fmtDateTime, layout, faqBlock } from './render';
+import { buildHomeTdk, auditLatest } from './audit';
 import { orgLd, websiteLd, breadcrumbLd, faqLd, articleLd, collectionPageLd } from './seo';
 import { GUIDES, GUIDE_BY_SLUG, STATIC_PAGES } from './content';
 
@@ -171,13 +172,10 @@ app.get('/', async (c) => {
 
   const body = `<div class="front-grid"><div class="front-main">${mainCol}${subCard}${statsGrid}${trend}${steps}${faq}${notice}</div>${side}</div>`;
 
-  const title = `${y}年${m}月${d}日免费节点订阅｜Clash/V2ray/小火箭每日更新 - ${env.BRAND}`;
-  const description = snap
-    ? `${y}年${m}月${d}日免费节点订阅已更新：共 ${snap.node_count} 个节点，覆盖 ${snap.region_count} 个地区、${snap.protocol_count} 种协议，提供 Clash（YAML）与 V2ray/小火箭（TXT）订阅链接，每日更新。`
-    : `${env.SITE_DESC}`;
+  const tdk = buildHomeTdk(env, day, snap);
 
   const page = layout({
-    title, description, canonical: `${siteUrl}/`, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'home',
+    title: tdk.title, description: tdk.description, canonical: `${siteUrl}/`, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'home',
     jsonLd: [websiteLd(env), orgLd(env), faqLd(homeFaq), breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }])],
     body,
   });
@@ -430,6 +428,23 @@ app.all('/api/admin/collect', async (c) => {
   return c.json({ ok: true, ...out });
 });
 
+app.all('/api/admin/audit', async (c) => {
+  const env = c.env;
+  const token = c.req.query('token') || c.req.header('x-admin-token') || '';
+  if (!env.ADMIN_TOKEN || token !== env.ADMIN_TOKEN) return c.json({ ok: false, error: 'unauthorized' }, 401);
+  try {
+    if (c.req.query('history') === '1') {
+      const res = await env.DB.prepare('SELECT day, checked_at, status, details FROM audits ORDER BY day DESC LIMIT 30').all<any>();
+      const history = (res.results || []).map((r: any) => ({ day: r.day, checked_at: r.checked_at, status: r.status, ...JSON.parse(r.details || '{}') }));
+      return c.json({ ok: true, history });
+    }
+    const audit = await auditLatest(env, { day: c.req.query('day') || undefined });
+    return c.json({ ok: true, audit });
+  } catch (e: any) {
+    return c.json({ ok: false, error: String(e?.message || e) }, 500);
+  }
+});
+
 /* ------------------------------- 404 / errors ------------------------------- */
 
 app.notFound((c) => {
@@ -448,6 +463,9 @@ app.onError((err, c) => {
 export default {
   fetch: (req: Request, env: Env, ctx: ExecutionContext) => app.fetch(req, env, ctx),
   scheduled: async (_event: ScheduledEvent, env: Env, ctx: ExecutionContext) => {
-    ctx.waitUntil(collectDays(env).catch(() => undefined));
+    ctx.waitUntil((async () => {
+      try { await collectDays(env); } catch { /* collect error */ }
+      try { await auditLatest(env); } catch { /* audit error */ }
+    })());
   },
 };
