@@ -86,32 +86,34 @@ app.get('/', async (c) => {
   const subYaml = `${siteUrl}/sub/${day}.yaml`;
   const subTxt = `${siteUrl}/sub/${day}.txt`;
 
-  const hero = `<section class="hero">
-  <span class="badge"><span class="dot"></span>${snap ? '今日已更新' : '数据同步中'} · ${esc(fmtDateTime(snap?.fetched_at || new Date().toISOString()))}</span>
-  <h1>${y}年${m}月${d}日免费节点订阅 · 每日更新</h1>
-  <p>${snap
-    ? `今日共整理 <strong>${snap.node_count}</strong> 个免费节点，覆盖 <strong>${snap.region_count}</strong> 个地区，包含 <strong>${snap.protocol_count}</strong> 种协议。提供 Clash / Mihomo（YAML）与 V2ray / 小火箭（TXT）订阅链接，复制即可导入客户端。`
-    : '免费节点订阅每天自动更新，提供 Clash / Mihomo（YAML）与 V2ray / 小火箭（TXT）两种订阅链接格式。今日数据正在同步，稍后刷新即可。'}</p>
-  <div class="stats">
-    <div class="stat"><b>${snap ? snap.node_count : '—'}</b><span>今日节点总数</span></div>
-    <div class="stat"><b>${snap ? snap.protocol_count : '—'}</b><span>协议种类</span></div>
-    <div class="stat"><b>${snap ? snap.region_count : '—'}</b><span>覆盖地区</span></div>
-    <div class="stat"><b>${esc(day.slice(5).replace('-', '/'))}</b><span>数据日期</span></div>
+  const mainCol = `<section class="lead-story">
+  <div class="kicker"><span class="k-main">今日头版</span><span class="kicker-sub">${snap ? '已更新 · ' + esc(fmtDateTime(snap.fetched_at)) + '（北京时间）' : '数据同步中，请稍后刷新'}</span></div>
+  <h1>${y}年${m}月${d}日免费节点订阅</h1>
+  <p class="lead-text">${snap
+    ? `今日整理 <strong>${snap.node_count}</strong> 个免费节点，覆盖 <strong>${snap.region_count}</strong> 个地区、<strong>${snap.protocol_count}</strong> 种协议。下方提供 Clash / Mihomo（YAML）与 V2ray / 小火箭（TXT）两种订阅链接，按客户端复制即可导入。`
+    : '免费节点订阅每天自动更新，提供 Clash / Mihomo（YAML）与 V2ray / 小火箭（TXT）两种订阅格式。今日数据正在同步，稍后刷新即可。'}</p>
+  <div class="figures">
+    <div><b>${snap ? snap.node_count : '—'}</b><span>今日节点</span></div>
+    <div><b>${snap ? snap.protocol_count : '—'}</b><span>协议种类</span></div>
+    <div><b>${snap ? snap.region_count : '—'}</b><span>覆盖地区</span></div>
+    <div><b>${esc(day.slice(5).replace('-', '/'))}</b><span>数据日期</span></div>
   </div>
 </section>`;
 
-  const subCard = `<section class="card" id="subscribe">
-  <h2>今日免费节点订阅链接<span class="sub">${esc(day)} 更新</span></h2>
-  <p class="lead">按你使用的客户端选择对应格式，复制链接后在客户端「订阅 / Profiles」中粘贴并更新即可。</p>
+  const subCard = `<section class="sec" id="subscribe">
+  <h2 class="sec-title"><span>今日订阅</span><span class="sec-sub">${esc(day)} 更新 · 复制链接后在客户端粘贴并更新</span></h2>
   ${subRow('Clash / Mihomo 订阅（YAML）', 'YAML', subYaml, 'yaml', day)}
   ${subRow('V2ray / 小火箭 通用订阅（TXT）', 'TXT', subTxt, 'txt', day)}
-  <p class="hint">固定订阅地址：<code>/sub/latest.yaml</code>（Clash）与 <code>/sub/latest.txt</code>（V2ray / 小火箭），始终指向当天最新文件。导入方法见下方教程：<a href="/guides/clash-subscription-guide/">Clash 导入</a> · <a href="/guides/v2ray-subscription-guide/">V2rayN 导入</a> · <a href="/guides/shadowrocket-guide/">小火箭导入</a>。</p>
+  <p class="hint">固定订阅地址：<code>/sub/latest.yaml</code>（Clash）与 <code>/sub/latest.txt</code>（V2ray / 小火箭），始终指向当天最新文件。第一次使用可看教程：<a href="/guides/clash-subscription-guide/">Clash 导入</a> · <a href="/guides/v2ray-subscription-guide/">V2rayN 导入</a> · <a href="/guides/shadowrocket-guide/">小火箭导入</a>。</p>
 </section>`;
 
-  const statsGrid = snap ? `<div class="grid2">
-  <section class="card"><h2>协议分布<span class="sub">共 ${snap.node_count} 个节点</span></h2><p class="lead">今日节点使用的代理协议构成，协议越新通常抗封锁能力越好。</p>${bars(Object.entries(snap.protocols), 8)}</section>
-  <section class="card"><h2>地区分布<span class="sub">Top 8 地区</span></h2><p class="lead">按节点名称中的国家/地区标识统计，选择节点时可作参考。</p>${bars(Object.entries(snap.regions), 8)}</section>
-</div>` : '';
+  const statsGrid = snap ? `<section class="sec">
+  <h2 class="sec-title"><span>今日数据</span><span class="sec-sub">共 ${snap.node_count} 个节点 · 按协议与地区统计</span></h2>
+  <div class="grid2">
+    <div class="ledger"><h3>协议分布</h3>${bars(Object.entries(snap.protocols), 8)}</div>
+    <div class="ledger"><h3>地区分布 · Top 8</h3>${bars(Object.entries(snap.regions), 8)}</div>
+  </div>
+</section>` : '';
 
   const trendRows = [snap, ...last7].filter(Boolean).map((s: any) => `<tr>
   <td><a href="/archive/${s.day.slice(0, 7)}/">${esc(s.day)}</a></td>
@@ -120,30 +122,54 @@ app.get('/', async (c) => {
   <td>${s.region_count}</td>
   <td><a href="/sub/${s.day}.yaml">YAML</a> · <a href="/sub/${s.day}.txt">TXT</a></td>
 </tr>`).join('');
-  const trend = `<section class="card">
-  <h2>近 7 天节点数据趋势</h2>
-  <p class="lead">每日节点数量、协议与地区覆盖的变化，完整历史见 <a href="/archive/">历史归档</a>。</p>
+  const trend = `<section class="sec">
+  <h2 class="sec-title"><span>七日趋势</span><span class="sec-sub">每日节点数量变化 · 完整记录见 <a href="/archive/">历史归档</a></span></h2>
   <div class="table-wrap"><table><thead><tr><th>日期</th><th>节点数</th><th>协议数</th><th>地区数</th><th>订阅</th></tr></thead><tbody>${trendRows || '<tr><td colspan="5" class="empty">暂无数据</td></tr>'}</tbody></table></div>
 </section>`;
 
-  const steps = `<section class="card">
-  <h2>三步用上今天的免费节点</h2>
-  <p class="lead">第一次使用可以先看 <a href="/guides/free-nodes-guide/">免费节点完整使用教程</a>。</p>
+  const steps = `<section class="sec">
+  <h2 class="sec-title"><span>上手步骤</span><span class="sec-sub">第一次使用可以先看 <a href="/guides/free-nodes-guide/">免费节点完整使用教程</a></span></h2>
   <div class="steps">
-    <div class="step"><b><i>1</i>选择客户端</b><p>Windows / macOS 推荐 Clash Verge Rev 或 V2rayN；Android 用 v2rayNG；iOS 用 Shadowrocket（小火箭）。</p></div>
-    <div class="step"><b><i>2</i>复制订阅链接</b><p>Clash 系复制 YAML 订阅，V2rayN / v2rayNG / 小火箭复制 TXT 订阅，直接粘贴到客户端。</p></div>
-    <div class="step"><b><i>3</i>更新并连接</b><p>更新订阅后测速，选择低延迟节点，打开系统代理或 TUN / VPN 开关即可使用。</p></div>
+    <div class="step"><b><i>01</i>选择客户端</b><p>Windows / macOS 推荐 Clash Verge Rev 或 V2rayN；Android 用 v2rayNG；iOS 用 Shadowrocket（小火箭）。</p></div>
+    <div class="step"><b><i>02</i>复制订阅链接</b><p>Clash 系复制 YAML 订阅，V2rayN / v2rayNG / 小火箭复制 TXT 订阅，直接粘贴到客户端。</p></div>
+    <div class="step"><b><i>03</i>更新并连接</b><p>更新订阅后测速，选择低延迟节点，打开系统代理或 TUN / VPN 开关即可使用。</p></div>
   </div>
 </section>`;
 
-  const faq = `<section class="card">
-  <h2>常见问题</h2>
+  const faq = `<section class="sec">
+  <h2 class="sec-title"><span>常见问题</span><span class="sec-sub">关于每日更新与使用的说明</span></h2>
   ${faqBlock(homeFaq)}
 </section>`;
 
   const notice = `<div class="notice">提示：免费节点来源于公开分享，可能随时失效，本站每天自动更新。请勿在代理环境下登录网银等重要账户；详细说明见 <a href="/about/">关于我们</a>。</div>`;
 
-  const body = `${hero}${subCard}${statsGrid}${trend}${steps}${faq}${notice}`;
+  const side = `<aside class="front-side">
+  <div class="side-box">
+    <h3>今日速览</h3>
+    <dl class="side-facts">
+      <div><dt>节点总数</dt><dd>${snap ? snap.node_count : '—'}</dd></div>
+      <div><dt>协议种类</dt><dd>${snap ? snap.protocol_count : '—'}</dd></div>
+      <div><dt>覆盖地区</dt><dd>${snap ? snap.region_count : '—'}</dd></div>
+      <div><dt>最近更新</dt><dd class="small">${esc(fmtDateTime(snap?.fetched_at || new Date().toISOString()))}</dd></div>
+    </dl>
+  </div>
+  <div class="side-box">
+    <h3>固定订阅</h3>
+    <div class="side-sub"><span class="mono">/sub/latest.yaml</span><button class="mini-copy" type="button" data-copy="${esc(siteUrl)}/sub/latest.yaml">复制</button></div>
+    <div class="side-sub"><span class="mono">/sub/latest.txt</span><button class="mini-copy" type="button" data-copy="${esc(siteUrl)}/sub/latest.txt">复制</button></div>
+    <p class="side-note">Clash 系客户端选 YAML；V2rayN、v2rayNG、小火箭选 TXT。两个地址每天自动指向最新节点。</p>
+  </div>
+  <div class="side-box">
+    <h3>最近七日</h3>
+    <ul class="side-list">${[snap, ...last7].filter(Boolean).slice(0, 7).map((s: any) => `<li><a href="/archive/${s.day.slice(0, 7)}/">${esc(s.day)}</a><span>${s.node_count} 个</span></li>`).join('')}</ul>
+  </div>
+  <div class="side-box">
+    <h3>编辑推荐</h3>
+    <ol class="side-reads">${[...GUIDES].slice(0, 4).map((g) => `<li><a href="/guides/${g.slug}/">${esc(g.title)}</a></li>`).join('')}</ol>
+  </div>
+</aside>`;
+
+  const body = `<div class="front-grid"><div class="front-main">${mainCol}${subCard}${statsGrid}${trend}${steps}${faq}${notice}</div>${side}</div>`;
 
   const title = `${y}年${m}月${d}日免费节点订阅｜Clash/V2ray/小火箭每日更新 - ${env.BRAND}`;
   const description = snap
@@ -363,7 +389,7 @@ app.get('/rss.xml', (c) => {
 });
 
 app.get('/favicon.svg', (c) => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><circle cx="20" cy="22" r="5" fill="#fff"/><circle cx="44" cy="22" r="5" fill="#fff" opacity=".75"/><circle cx="32" cy="42" r="5" fill="#fff" opacity=".9"/><path d="M23 24l18 0M21 26l8 12M43 26l-8 12" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="5" fill="#b3261e"/><rect x="4" y="4" width="56" height="56" rx="3" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.5"/><text x="32" y="46" font-size="40" text-anchor="middle" fill="#ffffff" font-family="Songti SC,STSong,SimSun,serif" font-weight="700">每</text></svg>`;
   return c.body(svg, 200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' });
 });
 
