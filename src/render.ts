@@ -155,6 +155,12 @@ var ok=await cp(v);tip(ok?'已复制到剪贴板':'复制失败，请手动复�
 var mb=e.target.closest('.menu-btn');if(mb){var ul=document.querySelector('.nav ul');if(ul)ul.classList.toggle('open')}});
 })();`;
 
+function gaTag(id: string): string {
+  const safe = String(id || '').replace(/[^A-Za-z0-9-]/g, '');
+  if (!safe) return '';
+  return `<link rel="preconnect" href="https://www.googletagmanager.com"><script async src="https://www.googletagmanager.com/gtag/js?id=${safe}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${safe}");</script>`;
+}
+
 export interface LayoutOpts {
   title: string;
   description: string;
@@ -166,6 +172,7 @@ export interface LayoutOpts {
   noindex?: boolean;
   jsonLd?: object[];
   ogType?: string;
+  gaId?: string;
 }
 
 export function layout(o: LayoutOpts): string {
@@ -193,6 +200,7 @@ export function layout(o: LayoutOpts): string {
 <meta name="theme-color" content="#2563eb">
 <link rel="alternate" type="application/rss+xml" title="${esc(o.brand)} RSS" href="/rss.xml">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${gaTag(o.gaId || '')}
 <style>${CSS}</style>
 ${ld}
 </head>

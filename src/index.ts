@@ -151,7 +151,7 @@ app.get('/', async (c) => {
     : `${env.SITE_DESC}`;
 
   const page = layout({
-    title, description, canonical: `${siteUrl}/`, siteUrl, brand: env.BRAND, active: 'home',
+    title, description, canonical: `${siteUrl}/`, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'home',
     jsonLd: [websiteLd(env), orgLd(env), faqLd(homeFaq), breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }])],
     body,
   });
@@ -177,7 +177,7 @@ app.get('/archive/', async (c) => {
 
   const page = layout({
     title: `免费节点历史归档 - ${env.BRAND}`, description: `每日免费节点订阅的历史归档：按月份查看每天的节点数量、协议与地区分布，下载 Clash / V2ray 订阅文件。`,
-    canonical: `${siteUrl}/archive/`, siteUrl, brand: env.BRAND, active: 'archive',
+    canonical: `${siteUrl}/archive/`, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'archive',
     jsonLd: [breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }, { name: '历史归档', url: `${siteUrl}/archive/` }])],
     body,
   });
@@ -207,7 +207,7 @@ app.get('/archive/:ym/', async (c) => {
 
   const page = layout({
     title: `${ym} 免费节点订阅归档 - ${env.BRAND}`, description: `${ym} 每日免费节点订阅归档：查看每天节点数量、主要协议与地区分布，下载当天 Clash（YAML）与 V2ray（TXT）订阅。`,
-    canonical: `${siteUrl}/archive/${ym}/`, siteUrl, brand: env.BRAND, active: 'archive',
+    canonical: `${siteUrl}/archive/${ym}/`, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'archive',
     jsonLd: [breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }, { name: '历史归档', url: `${siteUrl}/archive/` }, { name: ym, url: `${siteUrl}/archive/${ym}/` }])],
     body,
   });
@@ -260,7 +260,7 @@ app.get('/guides/', async (c) => {
   const page = layout({
     title: `免费节点使用教程与排错指南 - ${env.BRAND}`,
     description: '免费节点怎么用？Clash Verge Rev、V2rayN、v2rayNG、Shadowrocket 小火箭订阅导入教程，以及节点全部超时、DNS 泄露等常见问题的排查方法。',
-    canonical: `${siteUrl}/guides/`, siteUrl, brand: env.BRAND, active: 'guides',
+    canonical: `${siteUrl}/guides/`, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'guides',
     jsonLd: [
       breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }, { name: '使用教程', url: `${siteUrl}/guides/` }]),
       collectionPageLd('免费节点使用教程', '免费节点订阅导入与排错教程合集', `${siteUrl}/guides/`, list.map((g) => ({ name: g.title, url: `${siteUrl}/guides/${g.slug}/` }))),
@@ -297,7 +297,7 @@ app.get('/guides/:slug/', async (c) => {
     breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }, { name: '使用教程', url: `${siteUrl}/guides/` }, { name: g.title, url: canonical }]),
   ];
   if (g.faq) lds.push(faqLd(g.faq));
-  const page = layout({ title: `${g.title} - ${env.BRAND}`, description: g.description, canonical, siteUrl, brand: env.BRAND, active: 'guides', ogType: 'article', jsonLd: lds, body });
+  const page = layout({ title: `${g.title} - ${env.BRAND}`, description: g.description, canonical, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', ogType: 'article', jsonLd: lds, body });
   return html(c, page);
 });
 
@@ -311,7 +311,7 @@ for (const key of Object.keys(STATIC_PAGES)) {
     const url = `${siteUrl}/${key}/`;
     const body = `<article class="article"><nav class="crumbs"><a href="/">首页</a><span>/</span>${esc(p.h1)}</nav><h1>${esc(p.h1)}</h1>${p.html}</article>`;
     const page = layout({
-      title: p.title, description: p.description, canonical: url, siteUrl, brand: env.BRAND,
+      title: p.title, description: p.description, canonical: url, siteUrl, brand: env.BRAND, gaId: env.GA_ID,
       jsonLd: [
         breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }, { name: p.h1, url }]),
         { '@context': 'https://schema.org', '@type': key === 'about' ? 'AboutPage' : key === 'contact' ? 'ContactPage' : 'WebPage', name: p.h1, description: p.description, url, inLanguage: 'zh-CN' },
@@ -411,7 +411,7 @@ app.notFound((c) => {
   const siteUrl = site(env);
   const body = `<div class="page-head" style="text-align:center;padding:40px 0 10px"><h1>404 · 页面不存在</h1><p>你访问的页面可能已被移除，或者链接输入有误。</p></div>
   <section class="card" style="text-align:center"><p class="lead">你可以回到首页查看今日免费节点订阅，或者阅读使用教程。</p><a class="btn" href="/">查看今日免费节点</a> <a class="btn ghost" href="/guides/">使用教程</a></section>`;
-  const page = layout({ title: `页面不存在 - ${env.BRAND}`, description: '页面不存在', canonical: `${siteUrl}/404/`, siteUrl, brand: env.BRAND, noindex: true, body });
+  const page = layout({ title: `页面不存在 - ${env.BRAND}`, description: '页面不存在', canonical: `${siteUrl}/404/`, siteUrl, brand: env.BRAND, gaId: env.GA_ID, noindex: true, body });
   return html(c, page, 404, 'no-store');
 });
 

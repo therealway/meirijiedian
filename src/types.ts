@@ -7,6 +7,7 @@ export interface Env {
   SITE_TAGLINE: string;
   SITE_DESC: string;
   CONTACT_EMAIL: string;
+  GA_ID?: string;
   ADMIN_TOKEN?: string;
 }
 
