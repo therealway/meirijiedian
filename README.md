@@ -10,7 +10,7 @@
 - 教程：`/guides/` 6 篇原创使用与排错教程
 - SEO：每页唯一 title/description、canonical、JSON-LD（WebSite / Organization / Article / FAQPage / BreadcrumbList / CollectionPage）、sitemap.xml、RSS、robots.txt
 - 数据采集：Cron Trigger 每日 03:00 UTC 采集公开订阅源，解析节点协议/地区并写入 D1，订阅内容同步 KV
-- 管理接口：`GET /api/admin/collect?token=...&backfill=30` 手动回填
+- 管理接口：`GET /api/admin/collect?token=...` 手动采集当天数据（上游为“当前最新”订阅，不支持历史回填）
 
 ## 本地开发
 
@@ -30,7 +30,8 @@ npm run deploy
 
 ## 数据源
 
-- 默认采集 `https://static.v2rayshare.net/{YYYY}/{MM}/{YYYYMMDD}.{txt,yaml}`（同业主老站公开订阅文件），如需更换在 `src/collect.ts` 的 `sourceUrls()` 中调整。
+- 当前数据源：`mahdibland/ShadowsocksAggregator` 每日筛选后的 Eternity 订阅 — TXT `https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt` 与 Clash YAML `https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.yml`（在 `src/collect.ts` 的 `sourceUrls()` 中可调整）。
+- 上游只提供“当前最新”的订阅文件，并非按日期归档，因此每天只采集当天并写入当日快照；历史归档保留当时采集的数据。
 
 ## 定时任务
 

@@ -88,12 +88,15 @@ export async function auditLatest(env: Env, opts: { day?: string } = {}): Promis
   add('consistency', psum === snap.node_count && rsum === snap.node_count ? 'ok' : 'warn', '统计一致性', `协议合计 ${psum} / 地区合计 ${rsum} / 节点总数 ${snap.node_count}`);
 
   const [txt, yaml] = await Promise.all([getSubscription(env, dataDay, 'txt'), getSubscription(env, dataDay, 'yaml')]);
-  const filesOk = !!(txt && txt.length > 20 && yaml && yaml.length > 20);
-  add('files', filesOk ? 'ok' : 'fail', '订阅文件', `TXT ${txt ? txt.length : 0} 字符 · YAML ${yaml ? yaml.length : 0} 字符`);
+  const filesOk = !!(txt && txt.length > 20 && yaml && yaml.length > 20 && yaml.includes('proxies:'));
+  add('files', filesOk ? 'ok' : 'fail', '订阅文件', `TXT ${txt ? txt.length : 0} 字符 · YAML ${yaml ? yaml.length : 0} 字符${yaml && yaml.includes('proxies:') ? '（含 proxies 段）' : '（YAML 缺少 proxies 段）'}`);
   metrics.file_bytes = (txt ? txt.length : 0) + (yaml ? yaml.length : 0);
 
   const prev = await getSnapshot(env, shiftDay(dataDay, -1));
-  if (prev && prev.node_count > 0) {
+  const sameSource = !!prev && JSON.stringify(prev.sources || []) === JSON.stringify(snap.sources || []);
+  if (prev && !sameSource) {
+    add('anomaly', 'ok', '环比波动', '数据源已切换，跳过环比波动判断');
+  } else if (prev && prev.node_count > 0) {
     const ratio = snap.node_count / prev.node_count;
     metrics.prev_node_count = prev.node_count;
     const level: AuditLevel = ratio < 0.4 || ratio > 2.5 ? 'warn' : 'ok';
