@@ -5,6 +5,7 @@ import {
 } from './collect';
 import { esc, fmtDate, fmtDateTime, layout, faqBlock } from './render';
 import { buildHomeTdk, auditLatest } from './audit';
+import { runSeoReview, getDescriptionOverride, getHotPaths, rankByHot } from './seo-insights';
 import { orgLd, websiteLd, breadcrumbLd, faqLd, articleLd, collectionPageLd } from './seo';
 import { GUIDES, GUIDE_BY_SLUG, STATIC_PAGES } from './content';
 
@@ -144,6 +145,7 @@ app.get('/', async (c) => {
 
   const notice = `<div class="notice">提示：免费节点来源于公开分享，可能随时失效，本站每天自动更新。请勿在代理环境下登录网银等重要账户；详细说明见 <a href="/about/">关于我们</a>。</div>`;
 
+  const hotPaths = await getHotPaths(env);
   const side = `<aside class="front-side">
   <div class="side-box">
     <h3>今日速览</h3>
@@ -166,7 +168,7 @@ app.get('/', async (c) => {
   </div>
   <div class="side-box">
     <h3>编辑推荐</h3>
-    <ol class="side-reads">${[...GUIDES].slice(0, 4).map((g) => `<li><a href="/guides/${g.slug}/">${esc(g.title)}</a></li>`).join('')}</ol>
+    <ol class="side-reads">${rankByHot([...GUIDES], hotPaths, (g) => `/guides/${g.slug}/`).slice(0, 4).map((g) => `<li><a href="/guides/${g.slug}/">${esc(g.title)}</a></li>`).join('')}</ol>
   </div>
 </aside>`;
 
@@ -278,7 +280,8 @@ function guideCard(g: Guide): string {
 app.get('/guides/', async (c) => {
   const env = c.env;
   const siteUrl = site(env);
-  const list = [...GUIDES].sort((a, b) => (a.published < b.published ? 1 : -1));
+  const hotPaths = await getHotPaths(env);
+  const list = rankByHot([...GUIDES].sort((a, b) => (a.published < b.published ? 1 : -1)), hotPaths, (g) => `/guides/${g.slug}/`);
   const body = `<div class="page-head"><nav class="crumbs"><a href="/">首页</a><span>/</span>使用教程</nav><h1>免费节点使用教程与排错指南</h1><p>从客户端安装、订阅导入到节点超时排查，帮助你把每天的免费节点用起来。</p></div>
   <div class="guide-grid">${list.map(guideCard).join('')}</div>`;
   const page = layout({
@@ -300,8 +303,10 @@ app.get('/guides/:slug/', async (c) => {
   const slug = c.req.param('slug').replace(/\/+$/, '');
   const g = GUIDE_BY_SLUG.get(slug);
   if (!g) return c.notFound();
-  const related = GUIDES.filter((x) => x.slug !== g.slug).slice(0, 2);
+  const hotPaths = await getHotPaths(env);
+  const related = rankByHot(GUIDES.filter((x) => x.slug !== g.slug), hotPaths, (x) => `/guides/${x.slug}/`).slice(0, 2);
   const canonical = `${siteUrl}/guides/${g.slug}/`;
+  const descOverride = await getDescriptionOverride(env, `/guides/${g.slug}/`);
   const body = `<article class="article">
   <nav class="crumbs"><a href="/">首页</a><span>/</span><a href="/guides/">使用教程</a><span>/</span>${esc(g.tag)}</nav>
   <h1>${esc(g.h1)}</h1>
@@ -321,7 +326,7 @@ app.get('/guides/:slug/', async (c) => {
     breadcrumbLd([{ name: '首页', url: `${siteUrl}/` }, { name: '使用教程', url: `${siteUrl}/guides/` }, { name: g.title, url: canonical }]),
   ];
   if (g.faq) lds.push(faqLd(g.faq));
-  const page = layout({ title: `${g.title} - ${env.BRAND}`, description: g.description, canonical, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', ogType: 'article', jsonLd: lds, body });
+  const page = layout({ title: `${g.title} - ${env.BRAND}`, description: descOverride || g.description, canonical, siteUrl, brand: env.BRAND, gaId: env.GA_ID, active: 'guides', ogType: 'article', jsonLd: lds, body });
   return html(c, page);
 });
 
@@ -440,6 +445,23 @@ app.all('/api/admin/audit', async (c) => {
     }
     const audit = await auditLatest(env, { day: c.req.query('day') || undefined });
     return c.json({ ok: true, audit });
+  } catch (e: any) {
+    return c.json({ ok: false, error: String(e?.message || e) }, 500);
+  }
+});
+
+app.all('/api/admin/seo', async (c) => {
+  const env = c.env;
+  const token = c.req.query('token') || c.req.header('x-admin-token') || '';
+  if (!env.ADMIN_TOKEN || token !== env.ADMIN_TOKEN) return c.json({ ok: false, error: 'unauthorized' }, 401);
+  try {
+    if (c.req.query('history') === '1') {
+      const res = await env.DB.prepare('SELECT day, checked_at, status, error, ga, gsc, actions FROM seo_daily ORDER BY day DESC LIMIT 30').all<any>();
+      const history = (res.results || []).map((r: any) => ({ day: r.day, checked_at: r.checked_at, status: r.status, error: r.error, ga: JSON.parse(r.ga || '{}'), gsc: JSON.parse(r.gsc || '{}'), actions: JSON.parse(r.actions || '[]') }));
+      return c.json({ ok: true, history });
+    }
+    const seo = await runSeoReview(env, { day: c.req.query('day') || undefined });
+    return c.json({ ok: true, seo });
   } catch (e: any) {
     return c.json({ ok: false, error: String(e?.message || e) }, 500);
   }
